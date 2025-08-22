@@ -10,4 +10,6 @@ public interface ICustomerService {
     Customer addCustomer(Customer customer);
 
     List<Customer> search(String query);
+
+    void findAll();
 }

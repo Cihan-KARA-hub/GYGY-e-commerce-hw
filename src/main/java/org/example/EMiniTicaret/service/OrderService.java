@@ -1,7 +1,10 @@
 package org.example.EMiniTicaret.service;
 
-import org.example.EMiniTicaret.entities.*;
-import org.example.EMiniTicaret.repository.*;
+import org.example.EMiniTicaret.entities.Customer;
+import org.example.EMiniTicaret.entities.Order;
+import org.example.EMiniTicaret.entities.OrderItem;
+import org.example.EMiniTicaret.entities.Product;
+import org.example.EMiniTicaret.repository.OrderRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,22 +21,22 @@ public class OrderService implements IOrderService {
         this.customerService = customerService;
         this.productService = productService;
     }
-
+    // burayı biraz  parçalayalım
     @Override
-    public Order createOrder(int orderId, int customerId, List<OrderItem> items) {
+    public Order createOrder(int orderId, int customerId, int productId) {
         // Müşteri var mı?
         Customer customer = customerService.findById(customerId);
+        List<OrderItem> orderItem = orderRepository.ListOrderItem();
         if (customer == null) {
             throw new RuntimeException("Müşteri bulunamadı");
         }
-
         // Sipariş boş mu?
-        if (items == null || items.isEmpty()) {
+        if (orderItem == null || orderItem.isEmpty()) {
             throw new RuntimeException("Sipariş boş olamaz");
         }
-
         // Stok kontrol et
-        for (OrderItem item : items) {
+        //buraya yeni bir method yaz kontrol et
+        for (OrderItem item : orderItem) {
             Product product = productService.findById(item.getProductId());
             if (product == null) {
                 throw new RuntimeException("Ürün bulunamadı: " + item.getProductId());
@@ -42,16 +45,13 @@ public class OrderService implements IOrderService {
                 throw new RuntimeException("Stok yetersiz: " + product.getName());
             }
         }
-
         // Sipariş oluştur
         Order order = new Order();
         order.setId(orderId);
         order.setCustomerId(customerId);
-
         double total = 0;
-        for (OrderItem item : items) {
+        for (OrderItem item : orderItem) {
             Product product = productService.findById(item.getProductId());
-
             // Stok azalt
             product.setStock(product.getStock() - item.getQuantity());
             productService.addProduct(product);
@@ -62,7 +62,7 @@ public class OrderService implements IOrderService {
             total += price;
         }
 
-        order.setOrderItemList(items);
+        order.setOrderItemList(orderItem);
         order.setTotalPrice(total);
         orderRepository.add(order);
 
@@ -77,8 +77,7 @@ public class OrderService implements IOrderService {
     @Override
     public List<Order> getCustomerOrders(int customerId) {
         List<Order> customerOrders = new ArrayList<>();
-        List<Order> allOrders = orderRepository.findAll();
-
+        List<Order> allOrders = orderRepository.findAllProductId(customerId);
         for (Order order : allOrders) {
             if (order.getCustomerId() == customerId) {
                 customerOrders.add(order);
@@ -94,7 +93,6 @@ public class OrderService implements IOrderService {
             System.out.println("Sipariş bulunamadı");
             return;
         }
-
         Customer customer = customerService.findById(order.getCustomerId());
 
         System.out.println("=== Sipariş Detayları ===");
@@ -130,5 +128,22 @@ public class OrderService implements IOrderService {
         System.out.println("Toplam Sipariş: " + totalOrders);
         System.out.println("Toplam Gelir: " + totalRevenue + " TL");
         System.out.println("Ortalama Sipariş: " + (totalRevenue / totalOrders) + " TL");
+    }
+
+    @Override
+    public void addOrderItem(int productId, int stockQuantity) {
+        Product product = productService.findById(productId);
+        if (product == null) {
+            throw new RuntimeException("Böyle bir ürün yok ");
+        }
+        OrderItem orderItem = new OrderItem();
+        orderItem.setProductId(productId);
+
+        if (productService.hasStock(productId,stockQuantity)) {
+            throw new RuntimeException("Yeterli stok yok ");
+        }
+        orderItem.setQuantity(stockQuantity);
+        orderItem.setPrice(product.getPrice() * stockQuantity);
+        orderRepository.addOrderItem(orderItem);
     }
 }

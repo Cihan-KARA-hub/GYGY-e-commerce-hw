@@ -1,11 +1,9 @@
 package org.example.EMiniTicaret.service;
 
 import org.example.EMiniTicaret.entities.Product;
-import org.example.EMiniTicaret.repository.*;
+import org.example.EMiniTicaret.repository.ProductRepository;
 
 import java.util.List;
-
-import java.awt.*;
 
 public class ProductService implements IProductService {
     private final ProductRepository productRepository;
@@ -32,20 +30,15 @@ public class ProductService implements IProductService {
 
     public void increaseStock(int productId, int qty) { /* … */ }
 
-    public Product findById(int id) {
-        return productRepository.findById(id);
-    }
+    public Product findById(int id) {return productRepository.findById(id);}
 
     public void listAll() {
         List<Product> products = productRepository.findAll();
-        products.stream().map(product -> {
-                    System.out.println("Id: " + product.getId() +
-                            "Name : " + product.getName() +
-                            "price : " + product.getPrice() +
-                            "Stock : " + product.getStock());
-                    return null;
-                }
+        System.out.println("------------------");
+        for (Product product : products) {
+            System.out.println("Id: " + product.getId() + "\nName : " + product.getName() + "\nprice : " + product.getPrice() + "\nStock : " + product.getStock());
+            System.out.println("------------------");
+        }
 
-        );
     }
 }
